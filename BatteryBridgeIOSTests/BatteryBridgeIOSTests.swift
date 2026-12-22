@@ -61,3 +61,19 @@ extension BatteryBridgeIOSTests {
         XCTAssertNil(SyncReceipt.date(for: first))
     }
 }
+
+extension BatteryBridgeIOSTests {
+    @MainActor
+    func testBatteryPercentageDoesNotRoundUpFractionalCharge() {
+        XCTAssertEqual(BatteryReader.percentage(from: 0.399), 39)
+        XCTAssertEqual(BatteryReader.percentage(from: 0.395), 39)
+        XCTAssertEqual(BatteryReader.percentage(from: 0.405), 40)
+        for percent in 0...100 {
+            XCTAssertEqual(BatteryReader.percentage(from: Float(percent) / 100), percent)
+        }
+        XCTAssertEqual(BatteryReader.percentage(from: -1), -1)
+        XCTAssertEqual(BatteryReader.percentage(from: .nan), -1)
+        XCTAssertEqual(BatteryReader.percentage(from: .infinity), -1)
+        XCTAssertEqual(BatteryReader.percentage(from: Float.greatestFiniteMagnitude), 100)
+    }
+}

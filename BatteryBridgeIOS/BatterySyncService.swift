@@ -4,11 +4,24 @@ import UIKit
 
 /// Centralizes the device reading and secure wire operations used by every sync path.
 enum BatteryReader {
+    static func percentage(from level: Float) -> Int {
+        guard level.isFinite, level >= 0 else { return -1 }
+        let scaled = Double(min(level, 1)) * 100
+        // Correct Float representation error at whole percentages, then truncate
+        // fractional charge so a reading such as 39.9% is displayed as 39%.
+        return min(100, Int((scaled + 0.00001).rounded(.down)))
+    }
+
     static func read() -> BatteryStatus {
         let device = UIDevice.current
         device.isBatteryMonitoringEnabled = true
         let level = device.batteryLevel
-        let percent = level.isFinite && level >= 0 ? min(100, max(0, Int((Double(level) * 100).rounded()))) : -1
+        let percent = percentage(from: level)
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--battery-diagnostics") {
+            NSLog("BatteryBridge battery reading: level=%@ displayed=%d", String(level), percent)
+        }
+        #endif
         let state: String
         switch device.batteryState {
         case .charging: state = "charging"
