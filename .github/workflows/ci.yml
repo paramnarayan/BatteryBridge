@@ -1,0 +1,65 @@
+name: BatteryBridge CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Xcode
+        run: xcodebuild -version
+      - name: Build and test Mac
+        run: |
+          xcodebuild -project BatteryBridgeMac.xcodeproj -scheme BatteryBridgeMac \
+            -configuration Debug -destination 'platform=macOS' \
+            -derivedDataPath build/mac -resultBundlePath build/mac-results.xcresult \
+            -only-testing:BatteryBridgeMacTests CODE_SIGNING_ALLOWED=NO test
+      - name: Preserve Mac test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-test-results
+          path: build/mac-results.xcresult
+      - name: Package Mac release candidate
+        run: bash scripts/package-mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BatteryBridgeMac-release-candidate
+          path: |
+            dist/BatteryBridgeMac.zip
+            dist/BatteryBridgeMac.zip.sha256
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Xcode
+        run: xcodebuild -version
+      - name: Build iOS app and tests
+        run: |
+          xcodebuild -project BatteryBridgeMac.xcodeproj -scheme BatteryBridgeIOS \
+            -configuration Debug -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios-device CODE_SIGNING_ALLOWED=NO build-for-testing
+      - name: Select iPhone simulator
+        id: simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; print(next((d["udid"] for runtime,items in devices.items() if "iOS" in runtime for d in items if d["name"].startswith("iPhone")), ""))')
+          test -n "$id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Run iOS unit and UI tests
+        run: |
+          xcodebuild -project BatteryBridgeMac.xcodeproj -scheme BatteryBridgeIOS \
+            -configuration Debug -destination 'id=${{ steps.simulator.outputs.id }}' \
+            -derivedDataPath build/ios-sim -resultBundlePath build/ios-results.xcresult \
+            -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+      - name: Preserve iOS test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results
+          path: build/ios-results.xcresult
