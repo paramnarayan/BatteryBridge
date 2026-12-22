@@ -4,7 +4,7 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.param.BatteryBridgeIOS.battery-refresh</string>
+		<string>com.paramnarayan.batterybridge.ios.battery-refresh</string>
 	</array>
 	<key>NSBonjourServices</key>
 	<array>
@@ -13,7 +13,6 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
-		<string>processing</string>
 	</array>
 </dict>
 </plist>
