@@ -2,8 +2,21 @@ import Foundation
 import Network
 import UIKit
 
+struct ShortcutBatteryReading: Codable {
+    let percentage: Int
+    let measuredAt: Date
+    let uiKitPercentage: Int
+
+    func isCurrent(uiKitPercentage: Int, at now: Date) -> Bool {
+        let age = now.timeIntervalSince(measuredAt)
+        return (0...100).contains(percentage) && self.uiKitPercentage == uiKitPercentage && age >= 0 && age < 60
+    }
+}
+
 /// Centralizes the device reading and secure wire operations used by every sync path.
 enum BatteryReader {
+    private static let shortcutReadingKey = "BatteryBridge.shortcutBatteryReading.v1"
+    static let shortcutReadingDidChange = Notification.Name("BatteryBridge.shortcutBatteryReadingDidChange")
     static func percentage(from level: Float) -> Int {
         guard level.isFinite, level >= 0 else { return -1 }
         let scaled = Double(min(level, 1)) * 100
@@ -12,11 +25,31 @@ enum BatteryReader {
         return min(100, Int((scaled + 0.00001).rounded(.down)))
     }
 
-    static func read() -> BatteryStatus {
+    static func shortcutReading(override: Int?, uiKitPercentage: Int, cached: ShortcutBatteryReading?, at now: Date) -> ShortcutBatteryReading? {
+        if let override, (0...100).contains(override) {
+            return ShortcutBatteryReading(percentage: override, measuredAt: now, uiKitPercentage: uiKitPercentage)
+        }
+        guard let cached, cached.isCurrent(uiKitPercentage: uiKitPercentage, at: now) else { return nil }
+        return cached
+    }
+
+    static func read(percentageOverride: Int? = nil) -> BatteryStatus {
         let device = UIDevice.current
         device.isBatteryMonitoringEnabled = true
         let level = device.batteryLevel
-        let percent = percentage(from: level)
+        let uiKitPercentage = percentage(from: level)
+        let now = Date()
+        let cached = UserDefaults.standard.data(forKey: shortcutReadingKey).flatMap {
+            try? JSONDecoder().decode(ShortcutBatteryReading.self, from: $0)
+        }
+        let shortcut = shortcutReading(override: percentageOverride, uiKitPercentage: uiKitPercentage, cached: cached, at: now)
+        if percentageOverride != nil, let shortcut, let data = try? JSONEncoder().encode(shortcut) {
+            UserDefaults.standard.set(data, forKey: shortcutReadingKey)
+            NotificationCenter.default.post(name: shortcutReadingDidChange, object: nil)
+        } else if shortcut == nil, cached != nil {
+            UserDefaults.standard.removeObject(forKey: shortcutReadingKey)
+        }
+        let percent = shortcut?.percentage ?? uiKitPercentage
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--battery-diagnostics") {
             NSLog("BatteryBridge battery reading: level=%@ displayed=%d", String(level), percent)
@@ -29,17 +62,19 @@ enum BatteryReader {
         case .unplugged: state = "unplugged"
         default: state = "unknown"
         }
-        return BatteryStatus(deviceName: device.name, batteryPercent: percent, batteryState: state, updatedAt: Date())
+        return BatteryStatus(deviceName: device.name, batteryPercent: percent, batteryState: state,
+                             updatedAt: shortcut?.measuredAt ?? now, reportedByShortcut: shortcut != nil)
     }
 }
 
 enum BatterySyncError: LocalizedError {
-    case unpaired, unavailable, timeout, connection, authentication
+    case unpaired, unavailable, invalidPercentage, timeout, connection, authentication
 
     var errorDescription: String? {
         switch self {
         case .unpaired: return "Pair your iPhone with BatteryBridge on your Mac first."
         case .unavailable: return "The iPhone battery reading is unavailable."
+        case .invalidPercentage: return "Battery Percentage must be between 0 and 100."
         case .timeout: return "The Mac did not respond. Check Wi-Fi and whether BatteryBridge is running."
         case .connection: return "Could not connect to your Mac. Check Local Network permission in Settings."
         case .authentication: return "The Mac could not confirm the secure battery update. Check pairing."
@@ -101,12 +136,13 @@ final class OneShotBatterySync {
     private var completion: ((Result<Int, Error>) -> Void)?
     private var finished = false
 
-    func start(source: Source, completion: @escaping (Result<Int, Error>) -> Void) {
+    func start(source: Source, percentageOverride: Int? = nil, completion: @escaping (Result<Int, Error>) -> Void) {
         guard !finished, self.completion == nil else { completion(.failure(CancellationError())); return }
         self.completion = completion
         do {
             guard let pairing = try PairingStore.load(PairingStore.phoneAccount), let deviceID = pairing.deviceID else { throw BatterySyncError.unpaired }
-            var status = BatteryReader.read()
+            if let percentageOverride, !(0...100).contains(percentageOverride) { throw BatterySyncError.invalidPercentage }
+            var status = BatteryReader.read(percentageOverride: percentageOverride)
             guard status.isValid else { throw BatterySyncError.unavailable }
             status.deviceID = deviceID
             status.backgroundRefresh = source == .background

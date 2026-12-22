@@ -20,7 +20,7 @@ If upgrading from an earlier iOS build, the corrected iOS bundle identifier may 
 
 1. Open the iPhone app at least once, confirm pairing, and verify a foreground sync.
 2. Open Shortcuts, choose Automation, and create a personal automation such as **Charger**, **Battery Level**, or **Wi-Fi**.
-3. Add the BatteryBridge action **Sync Battery to Mac**. Choose **Run Immediately** when the automation supports it.
+3. Add Apple's **Get Battery Level** action, then **Sync Battery to Mac**. Set its optional **Battery Percentage** input to the Battery Level result. Choose **Run Immediately** when the automation supports it. The app uses the Shortcuts measurement for up to one minute while the UIKit battery estimate remains unchanged. Otherwise it displays the UIKit estimate, whose precision is controlled by iOS.
 4. Run the automation once while both devices are reachable. The action returns a confirmed percentage or an error.
 
 The action uses the same paired encrypted connection as the application. Remove old **Get Contents of URL** HTTP actions from prior releases. The HTTP listener and its token have been retired.

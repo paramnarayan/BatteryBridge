@@ -13,6 +13,7 @@ struct BatteryStatus: Codable {
     var deviceID: UUID? = nil
     var protocolVersion: Int? = 1
     var shortcutRefresh: Bool? = nil
+    var reportedByShortcut: Bool? = nil
 
     var source: String {
         if shortcutRefresh == true { return "Shortcuts · secure" }

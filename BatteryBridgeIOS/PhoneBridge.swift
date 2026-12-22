@@ -79,6 +79,12 @@ final class PhoneBridge: ObservableObject {
                 self.refreshAndSendBatteryStatus()
             })
         }
+        batteryObservers.append(NotificationCenter.default.addObserver(
+            forName: BatteryReader.shortcutReadingDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self, self.isActive else { return }
+            self.refreshAndSendBatteryStatus()
+        })
     }
 
     func setAppActive(_ active: Bool) {

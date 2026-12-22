@@ -76,4 +76,16 @@ extension BatteryBridgeIOSTests {
         XCTAssertEqual(BatteryReader.percentage(from: .infinity), -1)
         XCTAssertEqual(BatteryReader.percentage(from: Float.greatestFiniteMagnitude), 100)
     }
+
+    @MainActor
+    func testShortcutReadingPreserves39WhenUIKitReports40() throws {
+        let now = Date(timeIntervalSinceReferenceDate: 1000)
+        let reading = try XCTUnwrap(BatteryReader.shortcutReading(override: 39, uiKitPercentage: 40, cached: nil, at: now))
+        XCTAssertEqual(reading.percentage, 39)
+        XCTAssertEqual(reading.measuredAt, now)
+        XCTAssertEqual(BatteryReader.shortcutReading(override: nil, uiKitPercentage: 40, cached: reading, at: now.addingTimeInterval(15))?.percentage, 39)
+        XCTAssertNil(BatteryReader.shortcutReading(override: nil, uiKitPercentage: 45, cached: reading, at: now.addingTimeInterval(15)))
+        XCTAssertNil(BatteryReader.shortcutReading(override: nil, uiKitPercentage: 40, cached: reading, at: now.addingTimeInterval(60)))
+        XCTAssertNil(BatteryReader.shortcutReading(override: 101, uiKitPercentage: 40, cached: nil, at: now))
+    }
 }

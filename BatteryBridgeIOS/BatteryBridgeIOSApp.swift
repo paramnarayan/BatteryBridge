@@ -87,7 +87,8 @@ private struct PhoneContentView: View {
                 ProgressView(value: Double(status.batteryPercent), total: 100).tint(.green)
             }
             if let date = bridge.lastReadAt {
-                Text("Checked \(date.formatted(date: .omitted, time: .standard))").font(.caption).foregroundStyle(.secondary)
+                Text("\(status?.reportedByShortcut == true ? "Shortcuts reading" : "iOS estimate") · \(date.formatted(date: .omitted, time: .standard))")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(24)
@@ -122,7 +123,7 @@ private struct PhoneContentView: View {
     private var automationCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Automatic updates", systemImage: "bolt.badge.clock").font(.headline)
-            Text("In Shortcuts, create a personal automation for Charger, Battery Level or Wi-Fi and add Sync Battery to Mac. Choose Run Immediately when available.")
+            Text("In Shortcuts, add Get Battery Level, then Sync Battery to Mac. Set Battery Percentage to the Battery Level result. Use this in an app-opened, charger or battery-level automation and choose Run Immediately when available.")
                 .font(.subheadline).foregroundStyle(.secondary)
             Text("iOS schedules background refresh when resources permit.").font(.caption).foregroundStyle(.secondary)
         }
