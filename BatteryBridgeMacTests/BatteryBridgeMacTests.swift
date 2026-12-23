@@ -102,6 +102,15 @@ extension BatteryBridgeMacTests {
     }
 
     @MainActor
+    func testChargingChangeSupersedesCachedPercentage() {
+        let measuredAt = Date(timeIntervalSinceReferenceDate: 100)
+        let unplugged = BatteryStatus(deviceName: "Phone", batteryPercent: 39, batteryState: "unplugged", updatedAt: measuredAt, percentageMeasuredAt: measuredAt)
+        let charging = BatteryStatus(deviceName: "Phone", batteryPercent: 39, batteryState: "charging", updatedAt: measuredAt.addingTimeInterval(10), percentageMeasuredAt: measuredAt)
+        XCTAssertTrue(charging.supersedes(unplugged))
+        XCTAssertFalse(unplugged.supersedes(charging))
+    }
+
+    @MainActor
     func testFutureClockReadingCannotPoisonSnapshot() {
         let now = Date(timeIntervalSinceReferenceDate: 10_000)
         let future = BatteryStatus(deviceName: "Phone", batteryPercent: 80, batteryState: "charging", updatedAt: now.addingTimeInterval(3600))

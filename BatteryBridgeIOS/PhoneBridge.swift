@@ -28,6 +28,7 @@ final class PhoneBridge: ObservableObject {
         do {
             try PairingStore.save(credential, account: PairingStore.phoneAccount)
             SyncReceipt.clear(for: pairing)
+            ShortcutSyncAttempt.clear()
             pairing = credential
             BackgroundBatteryRefresh.scheduleNext()
             pairingMessage = "Waiting for Mac to confirm pairing."
@@ -42,6 +43,7 @@ final class PhoneBridge: ObservableObject {
         do {
             try PairingStore.delete(PairingStore.phoneAccount)
             SyncReceipt.clear(for: pairing)
+            ShortcutSyncAttempt.clear()
             pairing = nil
             lastSyncAt = nil
             resetConnection()
@@ -125,7 +127,7 @@ final class PhoneBridge: ObservableObject {
         batterySummary = status.batteryPercent >= 0
             ? "\(status.batteryPercent)% · \(status.batteryState)"
             : "Battery level unavailable"
-        lastReadAt = status.updatedAt
+        lastReadAt = status.percentageMeasuredAt ?? status.updatedAt
         guard status.batteryPercent >= 0 else { return }
         pendingStatus = status
         sendPendingStatus()

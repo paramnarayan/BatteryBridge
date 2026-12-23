@@ -27,9 +27,11 @@ If upgrading from a build with a different iOS bundle identifier, revoke the old
 
 ## Battery updates and accuracy
 
-The foreground iPhone app listens for battery changes and polls approximately every 15 seconds. iOS controls the precision of its public battery API, so BatteryBridge can display a different percentage from the system status bar. Background refresh is opportunistic, especially when the iPhone is locked.
+The foreground iPhone app listens for battery changes and polls approximately every 15 seconds. Apple's public `UIDevice.batteryLevel` API may round readings (for example, 39% may appear as 40%), even while the app is open. Apple also limits battery-level notifications to once per minute. As a result, both BatteryBridge apps may differ from the iPhone status bar or update in steps while charging. Background refresh is opportunistic, especially when the iPhone is locked.
 
-The dashboard labels its reading as an **iOS estimate** or **Shortcuts reading**. A recent Shortcuts measurement is used for up to one minute while the iOS estimate remains unchanged. The Mac displays the last accepted reading and indicates when it becomes stale.
+For more precise readings, use the Shortcuts setup below. The dashboard labels its reading as an **iOS estimate** or **Shortcuts reading**. A recent Shortcuts measurement is used for up to one minute while the iOS estimate remains unchanged. The Mac displays the last accepted reading and indicates when it becomes stale.
+
+See Apple's [battery API discussion](https://developer.apple.com/forums/thread/732903) and [battery notification documentation](https://developer.apple.com/documentation/uikit/uidevice/batteryleveldidchangenotification).
 
 ## Shortcuts automation
 
@@ -37,7 +39,8 @@ The dashboard labels its reading as an **iOS estimate** or **Shortcuts reading**
 2. Add **Get Battery Level**, or **Get Battery Status** with **Battery Level** selected.
 3. Add BatteryBridge's **Sync Battery to Mac** action and set its optional **Battery Percentage** input to the Battery Level variable from the previous action.
 4. Run the shortcut to verify synchronization.
-5. Optionally create a personal automation for **Charger**, **Battery Level**, **Wi-Fi**, or opening BatteryBridge. Set it to run the shortcut immediately when supported.
+5. Create a **Charger** personal automation for **Is Connected** and **Is Disconnected**. Choose **Run Immediately** and select the shortcut. You can also use Battery Level, Wi-Fi or app-opening automations.
+6. With the Mac awake and BatteryBridge running, return to the iPhone Home Screen or lock the phone, then plug in and unplug the charger. Check the Mac's last update and the iPhone's **Automatic updates** card for the last Shortcut attempt and any error.
 
 The native action uses the paired encrypted connection. Existing HTTP-based Shortcuts from earlier versions should be replaced with this action.
 

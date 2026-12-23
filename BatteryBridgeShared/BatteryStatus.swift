@@ -14,6 +14,8 @@ struct BatteryStatus: Codable {
     var protocolVersion: Int? = 1
     var shortcutRefresh: Bool? = nil
     var reportedByShortcut: Bool? = nil
+    /// Time of the percentage measurement when reusing a recent Shortcuts reading.
+    var percentageMeasuredAt: Date? = nil
 
     var source: String {
         if shortcutRefresh == true { return "Shortcuts · secure" }

@@ -89,3 +89,38 @@ extension BatteryBridgeIOSTests {
         XCTAssertNil(BatteryReader.shortcutReading(override: 101, uiKitPercentage: 40, cached: nil, at: now))
     }
 }
+
+
+extension BatteryBridgeIOSTests {
+    @MainActor
+    func testCachedPercentageKeepsMeasurementTimeButRefreshesObservation() async throws {
+        let key = "BatteryBridge.shortcutBatteryReading.v1"
+        let previous = UserDefaults.standard.data(forKey: key)
+        defer { UserDefaults.standard.set(previous, forKey: key) }
+        let original = BatteryReader.read(percentageOverride: 39)
+        try await Task.sleep(for: .milliseconds(20))
+        let refreshed = BatteryReader.read()
+        XCTAssertEqual(refreshed.batteryPercent, 39)
+        XCTAssertEqual(refreshed.percentageMeasuredAt, original.percentageMeasuredAt)
+        XCTAssertTrue(refreshed.supersedes(original))
+    }
+
+    @MainActor
+    func testShortcutDiagnosticsKeepLatestAttemptAndPreviousSuccess() throws {
+        let previous = UserDefaults.standard.data(forKey: ShortcutSyncAttempt.storageKey)
+        defer { UserDefaults.standard.set(previous, forKey: ShortcutSyncAttempt.storageKey) }
+        ShortcutSyncAttempt.clear()
+        let first = ShortcutSyncAttempt.begin()
+        first.complete(error: nil)
+        let success = try XCTUnwrap(ShortcutSyncAttempt.load()?.lastSuccessfulAt)
+        let second = ShortcutSyncAttempt.begin()
+        first.complete(error: BatterySyncError.connection)
+        XCTAssertEqual(ShortcutSyncAttempt.load()?.id, second.id)
+        XCTAssertNil(ShortcutSyncAttempt.load()?.failure)
+        second.complete(error: BatterySyncError.timeout("finding the Mac"))
+        let recorded = try XCTUnwrap(ShortcutSyncAttempt.load())
+        XCTAssertNotNil(recorded.completedAt)
+        XCTAssertEqual(recorded.lastSuccessfulAt, success)
+        XCTAssertTrue(recorded.failure?.contains("finding the Mac") == true)
+    }
+}

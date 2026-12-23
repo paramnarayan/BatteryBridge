@@ -13,6 +13,7 @@ private struct PhoneContentView: View {
     @StateObject private var bridge = PhoneBridge()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
+    @AppStorage(ShortcutSyncAttempt.storageKey) private var shortcutAttemptData = Data()
     @State private var pairingCode = ""
     @State private var showingPairing = false
     @State private var confirmingForget = false
@@ -125,6 +126,21 @@ private struct PhoneContentView: View {
             Label("Automatic updates", systemImage: "bolt.badge.clock").font(.headline)
             Text("In Shortcuts, add Get Battery Level, then Sync Battery to Mac. Set Battery Percentage to the Battery Level result. Use this in an app-opened, charger or battery-level automation and choose Run Immediately when available.")
                 .font(.subheadline).foregroundStyle(.secondary)
+            if let attempt = try? JSONDecoder().decode(ShortcutSyncAttempt.self, from: shortcutAttemptData) {
+                LabeledContent("Last Shortcut attempt", value: attempt.startedAt.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption)
+                if let failure = attempt.failure {
+                    Text(failure).font(.caption).foregroundStyle(.red)
+                } else if attempt.completedAt == nil {
+                    Text("The last Shortcut has not reported completion.").font(.caption).foregroundStyle(.secondary)
+                }
+                if let lastSuccess = attempt.lastSuccessfulAt {
+                    LabeledContent("Last Shortcut success", value: lastSuccess.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                Text("No Shortcut attempts recorded yet.").font(.caption).foregroundStyle(.secondary)
+            }
             Text("iOS schedules background refresh when resources permit.").font(.caption).foregroundStyle(.secondary)
         }
         .padding(18)
