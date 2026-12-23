@@ -5,8 +5,17 @@ DerivedData/
 .build/
 build/
 dist/
+/output/pdf/
 *.xcarchive
 *.xcresult
 *.ipa
 *.mobileprovision
+*.provisionprofile
+*.p12
+*.pfx
+*.p8
+*.pem
+*.key
 .env
+.env.*
+!.env.example

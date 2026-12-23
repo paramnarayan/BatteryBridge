@@ -15,7 +15,7 @@ BatteryBridge is a native SwiftUI app that displays your paired iPhone's battery
 
 **Requirements** — Xcode 27.3 or compatible later version, macOS 27.0 or later, iOS 26.6 or later, and both devices on the same local network.
 
-1. Clone the project and open `BatteryBridgeMac.xcodeproj` in Xcode. For the current V1 release candidate, use the `release/v1-preparation` branch.
+1. Clone the project from the `main` branch and open `BatteryBridgeMac.xcodeproj` in Xcode.
 2. Select the **BatteryBridgeMac** scheme, choose My Mac, and run the app. Grant local network and notification permissions when requested.
 3. Select the **BatteryBridgeIOS** scheme and your connected iPhone. Choose your Apple development team in Signing & Capabilities and enable Developer Mode if required. Build, run, and allow local network access.
 4. Open BatteryBridge in the Mac menu bar, select **Pair iPhone**, and copy the pairing code.
@@ -75,4 +75,4 @@ This creates `dist/BatteryBridgeMac.zip` and its SHA-256 checksum for local test
 
 BatteryBridge keeps pairing credentials in Keychain and stores preferences and battery snapshots locally. Keep pairing codes private.
 
-See [CHANGELOG.md](CHANGELOG.md) for version history and [RELEASE.md](RELEASE.md) for the V1 release checklist.
+See [CHANGELOG.md](CHANGELOG.md) for version history.
